@@ -1,4 +1,646 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 使用成熟度評估 | AI Maturity Assessment</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Radar Chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        primary: {
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Microsoft JhengHei', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Inter', 'Microsoft JhengHei', sans-serif;
+        }
+        .option-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-card:hover {
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+            background-color: #1e293b;
+        }
+        .option-card.selected {
+            border-color: #3b82f6;
+            background-color: #1e293b;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Header -->
+    <header class="w-full max-w-3xl mb-8 flex justify-between items-center fade-in">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center shadow-lg shadow-primary-500/30">
+                <i class="fa-solid fa-brain text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wide">AI Maturity</h1>
+                <p class="text-xs text-slate-400">個人 AI 成熟度評估模型</p>
+            </div>
+        </div>
+        <div class="text-xs text-slate-500 border border-slate-700 px-3 py-1 rounded-full">
+            v1.0 Beta
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-3xl bg-slate-800/50 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] relative">
+        
+        <!-- View 1: Introduction -->
+        <div id="intro-view" class="p-8 md:p-12 flex flex-col items-center text-center h-full justify-center fade-in">
+            <div class="mb-6 relative">
+                <div class="absolute inset-0 bg-primary-500 blur-3xl opacity-20 rounded-full"></div>
+                <i class="fa-solid fa-rocket text-6xl text-primary-400 relative z-10"></i>
+            </div>
+            <h2 class="text-3xl font-bold mb-4 text-white">您的 AI 戰力處於哪個階段？</h2>
+            <p class="text-slate-300 mb-8 max-w-lg leading-relaxed">
+                本測驗基於「5 級 AI 成熟度架構」，透過 10 個核心行為問題，分析您從「工具使用」到「系統構建」的發展進程，並提供客製化的升級建議。
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 w-full text-left">
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                    <i class="fa-solid fa-magnifying-glass text-primary-400 mb-2"></i>
+                    <h3 class="font-bold text-sm">自我覺察</h3>
+                    <p class="text-xs text-slate-400 mt-1">了解目前的盲點與優勢</p>
+                </div>
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                    <i class="fa-solid fa-chart-pie text-primary-400 mb-2"></i>
+                    <h3 class="font-bold text-sm">維度分析</h3>
+                    <p class="text-xs text-slate-400 mt-1">提示工程 vs 系統思維</p>
+                </div>
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                    <i class="fa-solid fa-road text-primary-400 mb-2"></i>
+                    <h3 class="font-bold text-sm">行動指南</h3>
+                    <p class="text-xs text-slate-400 mt-1">下一步具體學習路徑</p>
+                </div>
+            </div>
+            <button onclick="startQuiz()" class="group relative px-8 py-4 bg-primary-600 hover:bg-primary-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-primary-600/30">
+                開始評測
+                <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+            </button>
+        </div>
+
+        <!-- View 2: Quiz -->
+        <div id="quiz-view" class="hidden flex flex-col h-full">
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-900 h-2">
+                <div id="progress-bar" class="bg-primary-500 h-2 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            
+            <div class="p-6 md:p-10 flex-grow flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-sm text-primary-400 font-mono">QUESTION <span id="current-q-num">1</span>/10</span>
+                </div>
+
+                <h3 id="question-text" class="text-xl md:text-2xl font-bold mb-8 text-white leading-snug min-h-[3rem]">
+                    題目載入中...
+                </h3>
+
+                <div id="options-container" class="space-y-3 flex-grow">
+                    <!-- Options will be injected here -->
+                </div>
+
+                <div class="mt-8 flex justify-between items-center">
+                    <button id="prev-btn" onclick="prevQuestion()" class="text-slate-400 hover:text-white px-4 py-2 rounded disabled:opacity-30 disabled:cursor-not-allowed" disabled>
+                        <i class="fa-solid fa-chevron-left mr-2"></i> 上一題
+                    </button>
+                    <button id="next-btn" onclick="nextQuestion()" class="bg-slate-700 text-slate-400 px-6 py-3 rounded-lg font-semibold cursor-not-allowed transition-colors" disabled>
+                        下一題 <i class="fa-solid fa-chevron-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 3: Loading Result -->
+        <div id="loading-view" class="hidden p-12 flex flex-col items-center justify-center h-full text-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-primary-500 mb-6"></div>
+            <h3 class="text-xl font-bold mb-2">正在分析您的 AI 成熟度...</h3>
+            <p class="text-slate-400 text-sm animate-pulse">計算維度得分 | 生成學習建議 | 繪製雷達圖</p>
+        </div>
+
+        <!-- View 4: Results -->
+        <div id="result-view" class="hidden p-0 h-full overflow-y-auto">
+            <div class="bg-gradient-to-b from-primary-900/20 to-slate-900 p-8 md:p-12 text-center border-b border-slate-700">
+                <div class="inline-block px-3 py-1 bg-primary-900/50 text-primary-300 rounded-full text-xs font-mono mb-4 border border-primary-700/50">
+                    ASSESSMENT COMPLETE
+                </div>
+                <h2 class="text-4xl font-bold text-white mb-2"><span id="result-level-badge" class="text-primary-400">Level X</span></h2>
+                <h3 id="result-title" class="text-2xl font-bold text-white mb-4">稱號載入中</h3>
+                <p id="result-desc" class="text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                    結果描述載入中...
+                </p>
+            </div>
+
+            <div class="p-6 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Chart Section -->
+                <div class="bg-slate-900/50 rounded-xl p-4 border border-slate-700 flex flex-col items-center justify-center min-h-[300px]">
+                    <h4 class="text-sm font-bold text-slate-400 mb-4 uppercase tracking-wider">能力維度分析</h4>
+                    <div class="w-full h-64 relative">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Next Steps Section -->
+                <div>
+                    <h4 class="text-sm font-bold text-slate-400 mb-4 uppercase tracking-wider">下一步建議 (Next Steps)</h4>
+                    <ul id="next-steps-list" class="space-y-4">
+                        <!-- Suggestions injected here -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="p-6 md:p-10 border-t border-slate-700 text-center bg-slate-800">
+                <button onclick="location.reload()" class="text-slate-400 hover:text-white text-sm transition-colors">
+                    <i class="fa-solid fa-rotate-right mr-2"></i> 重新測試
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="mt-8 text-slate-600 text-sm text-center">
+        <p>Framework based on AI Maturity Model Research</p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // --- Data Definitions ---
+        
+        const levels = [
+            {
+                level: 1,
+                name: "探索者 (The Explorer)",
+                desc: "您目前處於接觸 AI 的初期階段。您對 AI 充滿好奇，但主要將其視為高級搜尋引擎或聊天機器人。您可能偶爾會因為 AI 的錯誤而感到挫折，尚未將其穩定地整合到工作中。",
+                advice: [
+                    "<b>建立信任：</b> 嘗試在非關鍵任務中多使用 AI，了解它的能力邊界。",
+                    "<b>學習基礎提示：</b> 不要只問「什麼是...」，嘗試給予角色設定，如「你是一位專家，請解釋...」。",
+                    "<b>克服算法厭惡：</b> 當 AI 犯錯時，嘗試換個方式問，而不是直接放棄使用。"
+                ]
+            },
+            {
+                level: 2,
+                name: "實踐者 (The Practitioner)",
+                desc: "您已經開始利用 AI 提升個人生產力，解決如寫郵件、翻譯或摘要等單點任務。您視 AI 為好用的輔助工具，但尚未建立系統化的工作流。",
+                advice: [
+                    "<b>學習結構化指令：</b> 開始使用「背景 + 任務 + 限制」的結構來撰寫提示詞。",
+                    "<b>探索多模態：</b> 除了文字，嘗試使用 AI 處理圖片或數據分析。",
+                    "<b>建立常用指令庫：</b> 將您覺得好用的提示詞記錄下來，方便下次快速複製使用。"
+                ]
+            },
+            {
+                level: 3,
+                name: "優化者 (The Optimizer)",
+                desc: "您追求精準度，能夠使用思維鏈 (CoT) 等技巧引導 AI。您已經建立了個人可重複使用的模板 (Templates) 或 GPTs，並具備批判性思維來驗證 AI 的產出。",
+                advice: [
+                    "<b>建立個人 GPTs：</b> 將您的常用指令封裝成專屬的 AI 助理。",
+                    "<b>半自動化流程：</b> 思考哪些高頻重複的任務可以透過固定的 AI 模板完全解決。",
+                    "<b>精進提示工程：</b> 學習 Few-Shot Prompting (給予範例) 來大幅提升輸出品質。"
+                ]
+            },
+            {
+                level: 4,
+                name: "整合者 (The Integrator)",
+                desc: "您具有系統化思考能力，將 AI 視為工作流的核心樞紐。您可能已經在使用 Make.com 或 API 串接多個工具，不僅解決單點問題，更解決了資訊流轉的效率。",
+                advice: [
+                    "<b>學習自動化工具：</b> 深入研究 Zapier 或 Make.com，將 AI 輸出直接串接到 Notion 或 Email。",
+                    "<b>知識管理整合：</b> 嘗試將 AI 與您的第二大腦 (如 Obsidian, Notion) 結合。",
+                    "<b>團隊賦能：</b> 將您的 AI 工作流分享給同事，建立團隊共用的 Prompt Library。"
+                ]
+            },
+            {
+                level: 5,
+                name: "構建者 (The Builder)",
+                desc: "您關注價值重塑與治理。您不僅使用工具，更在設計系統。您重視 AI 倫理、數據隱私，並主動進行「工作再塑 (Job Crafting)」，將重心轉移到判斷決策與流程改善。",
+                advice: [
+                    "<b>建立治理機制：</b> 為團隊或公司制定 AI 使用規範與倫理準則。",
+                    "<b>流程再造：</b> 不只是優化現有工作，而是利用 AI 重新定義什麼是「有價值的工作」。",
+                    "<b>風險控管：</b> 關注數據隱私與資安，確保自動化流程中的人機協作邊界 (Human-in-the-loop)。"
+                ]
+            }
+        ];
+
+        // Scoring: 
+        // 1 pt = Level 1 behavior, 5 pts = Level 5 behavior
+        // Total 10 questions. Max 50, Min 10.
+        // Dimensions: Prompting (P), Workflow (W), Mindset (M), Governance (G)
+        const questions = [
+            {
+                text: "當您需要 AI 協助完成任務時，您通常如何下指令？",
+                dimension: "P", // Prompting
+                options: [
+                    { text: "直接像問 Google 一樣輸入關鍵字或簡單問題。", score: 1 },
+                    { text: "會稍微描述背景，但通常是一次性對話。", score: 2 },
+                    { text: "使用結構化模板（背景、角色、任務、格式），並會要求 AI 修改。", score: 3 },
+                    { text: "擁有一套經過測試的 Prompt 庫，甚至設定了專屬的 GPTs。", score: 4 },
+                    { text: "設計系統級的 Prompt，包含防護機制與詳細的思維鏈邏輯。", score: 5 }
+                ]
+            },
+            {
+                text: "面對 AI 產出的內容（如文章或程式碼），您的處理態度是？",
+                dimension: "M", // Mindset
+                options: [
+                    { text: "經常覺得它在胡說八道，甚至因此不想用。", score: 1 },
+                    { text: "會大致看一下，感覺通順就直接使用了。", score: 2 },
+                    { text: "會仔細檢查事實，並手動修改不通順的地方。", score: 3 },
+                    { text: "將 AI 視為初稿生成者，重點放在利用專業知識進行審閱與優化。", score: 4 },
+                    { text: "關注產出過程的合規性與安全性，確保內容符合倫理與隱私標準。", score: 5 }
+                ]
+            },
+            {
+                text: "您目前如何將 AI 結合到您的日常工具中？",
+                dimension: "W", // Workflow
+                options: [
+                    { text: "沒有結合，需要時才打開瀏覽器登入 ChatGPT。", score: 1 },
+                    { text: "會在瀏覽器開著分頁，複製貼上內容到 Word 或 Email。", score: 2 },
+                    { text: "使用一些瀏覽器外掛或側邊欄工具，讓 AI 隨時待命。", score: 3 },
+                    { text: "使用 API 或自動化工具（如 Zapier/Make）將 AI 串接在不同軟體間。", score: 4 },
+                    { text: "構建了完整的自動化生態系，AI 是核心處理器，自動流轉資訊。", score: 5 }
+                ]
+            },
+            {
+                text: "如果 AI 給出的答案不如預期，您會怎麼做？",
+                dimension: "P", // Prompting
+                options: [
+                    { text: "覺得 AI 還是不夠聰明，放棄使用，自己動手做。", score: 1 },
+                    { text: "重新開一個對話視窗，換個簡單的方式問問看。", score: 2 },
+                    { text: "在同一個對話中給予回饋，要求它修正特定部分。", score: 3 },
+                    { text: "分析原本 Prompt 的邏輯漏洞，優化指令結構後重新生成。", score: 4 },
+                    { text: "檢查系統設定或知識庫引用來源，從根本優化模型上下文。", score: 5 }
+                ]
+            },
+            {
+                text: "您如何看待 AI 對您工作的影響？",
+                dimension: "M", // Mindset
+                options: [
+                    { text: "它是個有趣的玩具，但不確定能否真的幫上忙。", score: 1 },
+                    { text: "它是一個好用的工具，能幫我節省一些瑣碎時間。", score: 2 },
+                    { text: "它是我的副駕駛 (Co-pilot)，能提升我的產出品質。", score: 3 },
+                    { text: "它是我的核心工作夥伴，我圍繞著它重新設計了工作流程。", score: 4 },
+                    { text: "它讓我得以重新定義我的價值，從「執行者」轉變為「決策者」。", score: 5 }
+                ]
+            },
+            {
+                text: "關於 AI 相關知識或技巧的學習，您的狀態是？",
+                dimension: "P", // Prompting / Learning
+                options: [
+                    { text: "很少主動學習，遇到問題才查。", score: 1 },
+                    { text: "會看一些「10個必學指令」類型的文章或影片。", score: 2 },
+                    { text: "主動學習提示工程 (Prompt Engineering) 的原理與技巧。", score: 3 },
+                    { text: "經常測試新工具 (如 Claude, Midjourney)，並整合到自己的工具箱。", score: 4 },
+                    { text: "研究如何微調模型或設計 RAG (檢索增強生成) 系統。", score: 5 }
+                ]
+            },
+            {
+                text: "在處理複雜任務（如專案規劃、長文寫作）時，您如何使用 AI？",
+                dimension: "W", // Workflow
+                options: [
+                    { text: "只用來做簡單的翻譯或找靈感，主要還是靠自己寫。", score: 1 },
+                    { text: "請 AI 生成大綱，然後自己填寫內容。", score: 2 },
+                    { text: "分段請 AI 撰寫，並使用不同的角色設定來豐富內容。", score: 3 },
+                    { text: "使用多個 AI 工具協作（例如 Perplexity 找資料 + GPT 寫作 + Gamma 做簡報）。", score: 4 },
+                    { text: "設計自動化 Agent，讓 AI 自動完成資料搜集、分析到初稿生成的全流程。", score: 5 }
+                ]
+            },
+            {
+                text: "您是否會與他人分享您的 AI 使用經驗？",
+                dimension: "G", // Governance / Team
+                options: [
+                    { text: "很少，因為我也不太確定自己用得對不對。", score: 1 },
+                    { text: "偶爾會跟同事分享一些有趣的 AI 回覆。", score: 2 },
+                    { text: "會分享好用的 Prompt 或工具給身邊的朋友。", score: 3 },
+                    { text: "主動建立團隊內的 Prompt Library，教導同事如何提升效率。", score: 4 },
+                    { text: "負責制定組織內的 AI 導入策略與使用規範。", score: 5 }
+                ]
+            },
+            {
+                text: "對於隱私與數據安全，在使用 AI 時您的做法是？",
+                dimension: "G", // Governance
+                options: [
+                    { text: "沒想過這個問題，直接把資料貼進去。", score: 1 },
+                    { text: "有點擔心，所以不會貼太機密的個人資料。", score: 2 },
+                    { text: "會將敏感數據（如客戶名單）去識別化後再餵給 AI。", score: 3 },
+                    { text: "熟悉各平台的隱私政策，並關閉模型的訓練權限。", score: 4 },
+                    { text: "建立企業級的安全沙盒或本地端模型來處理敏感資料。", score: 5 }
+                ]
+            },
+            {
+                text: "總結來說，AI 在您目前生活/工作中的定位是？",
+                dimension: "M", // Mindset
+                options: [
+                    { text: "偶爾一用的搜尋替代品。", score: 1 },
+                    { text: "解決特定問題的便利貼工具。", score: 2 },
+                    { text: "提升效率的加速器。", score: 3 },
+                    { text: "整合資源的中央處理器。", score: 4 },
+                    { text: "驅動創新與價值轉型的核心引擎。", score: 5 }
+                ]
+            }
+        ];
+
+        // --- App State ---
+        let currentQuestionIndex = 0;
+        let totalScore = 0;
+        let dimensionScores = {
+            P: 0, // Prompting
+            M: 0, // Mindset
+            W: 0, // Workflow
+            G: 0  // Governance
+        };
+        let selectedOptionIndex = null;
+
+        // --- DOM Elements ---
+        const introView = document.getElementById('intro-view');
+        const quizView = document.getElementById('quiz-view');
+        const loadingView = document.getElementById('loading-view');
+        const resultView = document.getElementById('result-view');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const currentQNum = document.getElementById('current-q-num');
+        const progressBar = document.getElementById('progress-bar');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+
+        // --- Functions ---
+
+        function startQuiz() {
+            introView.classList.add('hidden');
+            quizView.classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestionIndex];
+            
+            // Fade effect
+            questionText.classList.remove('fade-in');
+            void questionText.offsetWidth; // trigger reflow
+            questionText.classList.add('fade-in');
+
+            questionText.textContent = q.text;
+            currentQNum.textContent = currentQuestionIndex + 1;
+            
+            // Update Progress
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Render Options
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = `option-card w-full text-left p-4 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 text-slate-200 transition-all flex items-start gap-3 group`;
+                btn.onclick = () => selectOption(index, q.dimension, opt.score);
+                
+                btn.innerHTML = `
+                    <div class="mt-1 w-5 h-5 rounded-full border border-slate-500 flex items-center justify-center flex-shrink-0 group-hover:border-primary-500 option-indicator">
+                        <div class="w-2.5 h-2.5 rounded-full bg-primary-500 opacity-0 transition-opacity"></div>
+                    </div>
+                    <span class="text-sm md:text-base leading-relaxed">${opt.text}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+
+            // Reset state
+            selectedOptionIndex = null;
+            nextBtn.disabled = true;
+            nextBtn.classList.add('cursor-not-allowed', 'bg-slate-700', 'text-slate-400');
+            nextBtn.classList.remove('bg-primary-600', 'text-white', 'hover:bg-primary-500');
+            
+            prevBtn.disabled = currentQuestionIndex === 0;
+        }
+
+        function selectOption(index, dimension, score) {
+            selectedOptionIndex = { index, dimension, score };
+            
+            // Visual Update
+            const buttons = optionsContainer.children;
+            for (let i = 0; i < buttons.length; i++) {
+                const btn = buttons[i];
+                const indicator = btn.querySelector('.option-indicator div');
+                
+                if (i === index) {
+                    btn.classList.add('selected');
+                    btn.classList.remove('border-slate-700');
+                    indicator.classList.remove('opacity-0');
+                } else {
+                    btn.classList.remove('selected');
+                    btn.classList.add('border-slate-700');
+                    indicator.classList.add('opacity-0');
+                }
+            }
+
+            // Enable Next Button
+            nextBtn.disabled = false;
+            nextBtn.classList.remove('cursor-not-allowed', 'bg-slate-700', 'text-slate-400');
+            nextBtn.classList.add('bg-primary-600', 'text-white', 'hover:bg-primary-500');
+        }
+
+        // Store answers to allow "Previous" functionality logically (simplified here to just moving index, strictly additive score logic needs array storage for real backtracking, but for this demo we just move forward mostly)
+        // To support Backtracking properly, we should store choices in an array.
+        let userChoices = new Array(questions.length).fill(null);
+
+        function nextQuestion() {
+            if (selectedOptionIndex !== null) {
+                userChoices[currentQuestionIndex] = selectedOptionIndex;
+            }
+
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+                // If already answered, restore selection (optional UX enhancement, skipped for simplicity)
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+                // ideally restore selection here
+            }
+        }
+
+        function finishQuiz() {
+            // Calculate Score
+            totalScore = 0;
+            dimensionScores = { P: 0, M: 0, W: 0, G: 0 };
+            
+            // Max possible per dimension varies, so we normalize later or just use raw sum for radar
+            // P: 3 questions, M: 3, W: 2, G: 2 -> Example distribution
+            // Actually let's check the array distribution
+            // P: Q1, Q4, Q6 (3 questions)
+            // M: Q2, Q5, Q10 (3 questions)
+            // W: Q3, Q7 (2 questions)
+            // G: Q8, Q9 (2 questions)
+            
+            userChoices.forEach(choice => {
+                if(choice) {
+                    totalScore += choice.score;
+                    dimensionScores[choice.dimension] += choice.score;
+                }
+            });
+
+            // Transition views
+            quizView.classList.add('hidden');
+            loadingView.classList.remove('hidden');
+
+            setTimeout(() => {
+                loadingView.classList.add('hidden');
+                resultView.classList.remove('hidden');
+                renderResults();
+            }, 1500); // Fake calculation delay
+        }
+
+        function renderResults() {
+            // 1. Determine Level
+            // Min 10, Max 50.
+            // Level 1: 10-17
+            // Level 2: 18-25
+            // Level 3: 26-33
+            // Level 4: 34-41
+            // Level 5: 42-50
+            
+            let finalLevelIndex = 0;
+            if (totalScore <= 17) finalLevelIndex = 0;
+            else if (totalScore <= 25) finalLevelIndex = 1;
+            else if (totalScore <= 33) finalLevelIndex = 2;
+            else if (totalScore <= 41) finalLevelIndex = 3;
+            else finalLevelIndex = 4;
+
+            const resultData = levels[finalLevelIndex];
+
+            // 2. DOM Updates
+            document.getElementById('result-level-badge').innerText = `Level ${resultData.level}`;
+            document.getElementById('result-title').innerText = resultData.name;
+            document.getElementById('result-desc').innerText = resultData.desc;
+
+            // 3. Render Next Steps
+            const stepsList = document.getElementById('next-steps-list');
+            stepsList.innerHTML = '';
+            resultData.advice.forEach(item => {
+                const li = document.createElement('li');
+                li.className = "bg-slate-800 p-3 rounded-lg border border-slate-700 text-sm text-slate-300 flex items-start gap-3";
+                li.innerHTML = `
+                    <i class="fa-solid fa-check-circle text-primary-500 mt-1"></i>
+                    <span>${item}</span>
+                `;
+                stepsList.appendChild(li);
+            });
+
+            // 4. Render Radar Chart
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            
+            // Normalize scores for chart (0-100 scale roughly)
+            // P(3qs, max 15), M(3qs, max 15), W(2qs, max 10), G(2qs, max 10)
+            const pScore = (dimensionScores.P / 15) * 100;
+            const mScore = (dimensionScores.M / 15) * 100;
+            const wScore = (dimensionScores.W / 10) * 100;
+            const gScore = (dimensionScores.G / 10) * 100;
+
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['提示工程 (Prompting)', '心態觀念 (Mindset)', '工作流整合 (Workflow)', '治理與倫理 (Governance)'],
+                    datasets: [{
+                        label: '能力維度',
+                        data: [pScore, mScore, wScore, gScore],
+                        fill: true,
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        borderColor: 'rgb(59, 130, 246)',
+                        pointBackgroundColor: 'rgb(59, 130, 246)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(59, 130, 246)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            pointLabels: {
+                                color: '#94a3b8',
+                                font: {
+                                    size: 11
+                                }
+                            },
+                            ticks: {
+                                display: false, // hide numbers
+                                backdropColor: 'transparent'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>!DOCTYPE html>
 <html lang="zh-HK">
 <head>
  <meta charset="UTF-8">
